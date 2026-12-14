@@ -1,0 +1,9 @@
+# Copy this file to `.dev.vars` for local development with `npm run dev`.
+# Never commit real values. In production, set these with
+# `npx wrangler secret put <NAME>` instead.
+
+NOTION_API_KEY=replace-with-your-notion-integration-secret
+NOTION_DATABASE_ID=replace-with-your-notion-database-id
+APP_PASSPHRASE=replace-with-a-strong-passphrase-at-least-24-characters
+APP_SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters
+WEBHOOK_SECRET=replace-with-a-random-secret-at-least-32-characters

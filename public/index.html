@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#121212">
+    <meta name="description" content="Private Notion records dashboard">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Notion Cards">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/app-icon.svg">
+    <title>Notion Cards</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #121212;
+            --surface: #1e1e1e;
+            --surface-raised: #2c2c2c;
+            --text: #e0e0e0;
+            --muted: #aaa;
+            --primary: #bb86fc;
+            --alert: #ff5252;
+            --success: #03dac6;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-width: 320px;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        main { width: min(100%, 1100px); margin: 0 auto; }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        h1 { margin: 0; color: var(--primary); font-size: 1.6rem; }
+
+        #connectionStatus {
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: right;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(150px, 0.55fr) auto auto auto;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        input, select, button {
+            min-height: 44px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--surface-raised);
+            color: var(--text);
+        }
+
+        button {
+            padding: 9px 14px;
+            background: var(--primary);
+            color: #121212;
+            cursor: pointer;
+            font-weight: 650;
+        }
+
+        button:disabled { cursor: wait; opacity: 0.65; }
+
+        .auth-panel {
+            width: min(100%, 440px);
+            margin: 32px auto;
+            padding: 20px;
+            border-radius: 12px;
+            background: var(--surface);
+        }
+
+        .auth-panel h2 { margin: 0 0 8px; }
+        .auth-panel p { color: var(--muted); }
+        .auth-panel form { display: grid; gap: 12px; }
+        .auth-panel label { display: grid; gap: 6px; }
+        .auth-panel button { width: 100%; }
+        .auth-error { color: #ff8a80 !important; }
+        .account-actions { display: flex; align-items: center; gap: 12px; }
+        .account-actions button { min-height: 38px; }
+        [hidden] { display: none !important; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+            align-items: start;
+            gap: 14px;
+        }
+
+        .card {
+            min-width: 0;
+            padding: 16px;
+            border-left: 4px solid #444;
+            border-radius: 12px;
+            background: var(--surface);
+            overflow-wrap: anywhere;
+        }
+
+        .card.unread {
+            border-left-color: var(--alert);
+            box-shadow: 0 0 10px rgb(255 82 82 / 15%);
+        }
+
+        .name { margin-bottom: 5px; font-size: 1.15rem; font-weight: 700; }
+        .country { margin-bottom: 12px; color: var(--muted); font-size: 0.9rem; }
+        .flag-img { width: 20px; height: 15px; border-radius: 2px; vertical-align: middle; margin-right: 5px; object-fit: cover; }
+        .scores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+        .score-box {
+            flex: 1 1 75px;
+            padding: 8px;
+            border-radius: 7px;
+            background: var(--surface-raised);
+            font-size: 0.78rem;
+            text-align: center;
+        }
+
+        .score-box span {
+            display: block;
+            margin-top: 3px;
+            color: var(--success);
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .app-tag {
+            display: inline-block;
+            margin-bottom: 4px;
+            padding: 4px 9px;
+            border-radius: 20px;
+            background: #333;
+            font-size: 0.78rem;
+        }
+
+        .notes {
+            margin: 10px 0 0;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #bbb;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+        }
+
+        .extra-properties {
+            display: grid;
+            gap: 6px;
+            margin: 10px 0 0;
+            color: #bbb;
+            font-size: 0.85rem;
+        }
+
+        .extra-properties div { white-space: pre-wrap; }
+        .extra-properties strong { color: var(--text); }
+        .btn-clear { min-height: 38px; margin-top: 12px; }
+        .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .card-actions button { min-height: 38px; margin-top: 12px; }
+        .btn-secondary { background: var(--surface-raised); color: var(--text); }
+        .btn-absent { border-color: #ffd54f; background: #ffd54f; color: #332600; }
+        .btn-danger { background: #5a2929; color: var(--text); }
+        .btn-danger:hover { background: #6e3232; }
+        .daily-talk-plan {
+            margin: 10px 0 0;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #bbb;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+        }
+        .daily-talk-plan strong { color: var(--text); }
+        .queue-panel {
+            margin: 0 0 18px;
+            padding: 16px;
+            border: 1px solid #806b2a;
+            border-radius: 12px;
+            background: #292518;
+        }
+        .queue-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .queue-heading button { min-height: 36px; padding: 6px 10px; }
+        .queue-panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
+        .queue-panel > p { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+        .queue-list { display: grid; gap: 10px; }
+        .queue-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 0.8fr) auto; align-items: center; gap: 10px; }
+        .queue-item-title { overflow-wrap: anywhere; }
+        .queue-item small { display: block; margin-top: 3px; color: var(--muted); }
+        .queue-remove { min-height: 40px; padding: 6px 10px; background: #5a2929; color: var(--text); }
+
+        dialog {
+            width: min(100% - 24px, 520px);
+            max-height: min(90vh, 760px);
+            padding: 20px;
+            border: 1px solid #444;
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        dialog::backdrop { background: rgb(0 0 0 / 70%); }
+        dialog h2 { margin: 0 0 16px; }
+        .edit-fields { display: grid; gap: 12px; }
+        .edit-fields label { display: grid; gap: 6px; }
+        .edit-fields label.checkbox-field { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+        .edit-fields input[type="checkbox"] { width: auto; min-height: 22px; accent-color: var(--primary); }
+        .edit-fields textarea {
+            min-height: 110px;
+            resize: vertical;
+            padding: 10px 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: var(--surface-raised);
+            color: var(--text);
+            font: inherit;
+        }
+        .dialog-error { color: #ff8a80; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+        .flagged-list { display: grid; gap: 8px; max-height: 60vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+        .flagged-list li { padding: 10px 0; border-bottom: 1px solid #333; }
+        .flagged-list li:last-child { border-bottom: 0; }
+        .flagged-empty { color: var(--muted); }
+        .view-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .view-tabs button[aria-pressed="false"] { background: var(--surface-raised); color: var(--text); }
+        .graph-panel {
+            padding: 18px;
+            border-radius: 12px;
+            background: var(--surface);
+        }
+        .graph-panel h2 { margin: 0 0 6px; }
+        .graph-description { margin: 0 0 18px; color: var(--muted); }
+        .graph-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .graph-filter-heading h3 { margin: 0; font-size: 1rem; }
+        .graph-filter-list { display: grid; gap: 10px; margin: 12px 0; }
+        .graph-filter {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(95px, 0.45fr) minmax(100px, 0.65fr) auto;
+            align-items: end;
+            gap: 10px;
+        }
+        .graph-filter label { display: grid; gap: 5px; color: var(--muted); font-size: 0.85rem; }
+        .graph-filter .remove-graph-filter { min-height: 44px; background: #5a2929; color: var(--text); }
+        .graph-summary { margin: 20px 0 12px; color: var(--muted); }
+        .country-chart { display: grid; gap: 12px; }
+        .country-chart-row {
+            display: grid;
+            grid-template-columns: minmax(100px, 0.7fr) minmax(0, 2fr) 42px;
+            align-items: center;
+            gap: 12px;
+        }
+        .country-chart-label { overflow-wrap: anywhere; }
+        .country-chart-track { height: 22px; overflow: hidden; border-radius: 6px; background: var(--surface-raised); }
+        .country-chart-bar { height: 100%; min-width: 2px; border-radius: inherit; background: var(--primary); }
+        .country-chart-count { font-weight: 700; text-align: right; }
+        .graph-empty { margin: 0; padding: 18px 0; color: var(--muted); }
+
+        #message {
+            margin: 22px 0;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        #message.error { color: #ff8a80; }
+
+        @media (max-width: 760px) {
+            .filters { grid-template-columns: minmax(0, 1fr) minmax(130px, 0.5fr) auto; }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { align-items: flex-start; flex-direction: column; gap: 4px; }
+            #connectionStatus { text-align: left; }
+            .filters { grid-template-columns: 1fr; }
+            .grid { grid-template-columns: 1fr; }
+            .queue-item { grid-template-columns: 1fr; }
+            .graph-filter { grid-template-columns: 1fr 1fr; }
+            .graph-filter label:first-child { grid-column: 1 / -1; }
+            .country-chart-row { grid-template-columns: minmax(82px, 0.8fr) minmax(0, 2fr) 34px; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <h1>Notion Cards</h1>
+            <div id="connectionStatus" role="status">Connecting...</div>
+            <div id="accountActions" class="account-actions" hidden>
+                <span>Private access</span>
+                <button id="signOutButton" type="button">Sign out</button>
+            </div>
+        </header>
+
+        <section id="authPanel" class="auth-panel" hidden>
+            <h2>Private access</h2>
+            <p>Enter your passphrase to open the dashboard.</p>
+            <p id="authError" class="auth-error" role="alert" hidden></p>
+            <form id="signInForm">
+                <label for="passphraseInput">
+                    Private passphrase
+                    <input id="passphraseInput" type="password" autocomplete="current-password" required>
+                </label>
+                <button id="signInButton" type="submit">Sign in</button>
+            </form>
+        </section>
+
+        <section id="appContent" hidden>
+        <nav class="view-tabs" aria-label="Dashboard sections">
+            <button id="recordsViewButton" type="button" aria-pressed="true">Records</button>
+            <button id="graphsViewButton" class="btn-secondary" type="button" aria-pressed="false">Charts</button>
+        </nav>
+        <section id="recordsView">
+        <section class="filters" aria-label="Filters">
+            <input id="searchInput" type="search" placeholder="Search by name..." aria-label="Search by name">
+            <select id="countryFilter" aria-label="Filter by country">
+                <option value="all">All countries</option>
+            </select>
+            <button id="refreshButton" type="button">Refresh Notion</button>
+            <button id="addRecordButton" type="button">Add record</button>
+            <button id="flaggedButton" type="button">Flagged</button>
+        </section>
+
+        <section id="notificationQueue" class="queue-panel" aria-label="Notification queue" hidden>
+            <div class="queue-heading">
+                <h2>Notifications to identify</h2>
+                <button id="clearNotificationQueueButton" class="queue-remove" type="button">Clear queue</button>
+            </div>
+            <p>Could not safely identify a single active record. Choose the right person to mark the notification in Notion.</p>
+            <div id="notificationQueueList" class="queue-list"></div>
+        </section>
+
+        <p id="message" role="status">Loading records...</p>
+        <section id="cardsContainer" class="grid" aria-label="Records"></section>
+        </section>
+        <section id="graphsView" class="graph-panel" aria-label="Charts" hidden>
+            <h2>Records charts</h2>
+            <p class="graph-description">Total records by country. Add numeric filters to compare ratings.</p>
+            <div class="graph-filter-heading">
+                <h3>Rating filters</h3>
+                <button id="addGraphFilterButton" class="btn-secondary" type="button">Add filter</button>
+            </div>
+            <div id="graphFilters" class="graph-filter-list"></div>
+            <p id="graphSummary" class="graph-summary" aria-live="polite"></p>
+            <div id="countryChart" class="country-chart" role="list" aria-label="Total records by country"></div>
+        </section>
+        </section>
+    </main>
+
+    <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+        <form id="recordForm">
+            <h2 id="recordDialogTitle"></h2>
+            <div id="recordFields" class="edit-fields"></div>
+            <p id="recordFormError" class="dialog-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+                <button id="cancelRecordButton" class="btn-secondary" type="button">Cancel</button>
+                <button id="saveRecordButton" type="submit">Save to Notion</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="flaggedDialog" aria-labelledby="flaggedDialogTitle">
+        <h2 id="flaggedDialogTitle">Flagged</h2>
+        <p id="flaggedEmpty" class="flagged-empty" hidden>No records are currently flagged.</p>
+        <ul id="flaggedList" class="flagged-list"></ul>
+        <div class="dialog-actions">
+            <button id="closeFlaggedButton" class="btn-secondary" type="button">Close</button>
+        </div>
+    </dialog>
+
+    <script>
+        const container = document.getElementById('cardsContainer');
+        const message = document.getElementById('message');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const countryFilter = document.getElementById('countryFilter');
+        const searchInput = document.getElementById('searchInput');
+        const refreshButton = document.getElementById('refreshButton');
+        const authPanel = document.getElementById('authPanel');
+        const appContent = document.getElementById('appContent');
+        const signInForm = document.getElementById('signInForm');
+        const passphraseInput = document.getElementById('passphraseInput');
+        const signInButton = document.getElementById('signInButton');
+        const authError = document.getElementById('authError');
+        const accountActions = document.getElementById('accountActions');
+        const signOutButton = document.getElementById('signOutButton');
+        const addRecordButton = document.getElementById('addRecordButton');
+        const recordsView = document.getElementById('recordsView');
+        const graphsView = document.getElementById('graphsView');
+        const recordsViewButton = document.getElementById('recordsViewButton');
+        const graphsViewButton = document.getElementById('graphsViewButton');
+        const addGraphFilterButton = document.getElementById('addGraphFilterButton');
+        const graphFilters = document.getElementById('graphFilters');
+        const graphSummary = document.getElementById('graphSummary');
+        const countryChart = document.getElementById('countryChart');
+        const flaggedButton = document.getElementById('flaggedButton');
+        const recordDialog = document.getElementById('recordDialog');
+        const recordForm = document.getElementById('recordForm');
+        const recordDialogTitle = document.getElementById('recordDialogTitle');
+        const recordFields = document.getElementById('recordFields');
+        const recordFormError = document.getElementById('recordFormError');
+        const saveRecordButton = document.getElementById('saveRecordButton');
+        const cancelRecordButton = document.getElementById('cancelRecordButton');
+        const flaggedDialog = document.getElementById('flaggedDialog');
+        const flaggedList = document.getElementById('flaggedList');
+        const flaggedEmpty = document.getElementById('flaggedEmpty');
+        const closeFlaggedButton = document.getElementById('closeFlaggedButton');
+        const notificationQueue = document.getElementById('notificationQueue');
+        const notificationQueueList = document.getElementById('notificationQueueList');
+        const clearNotificationQueueButton = document.getElementById('clearNotificationQueueButton');
+        const automaticRefreshIntervalMs = 30_000;
+        let records = [];
+        let pendingNotifications = [];
+        const queueSelections = new Map();
+        let editableFields = {};
+        let activeRecordId = null;
+        let refreshInProgress = false;
+        let queueRefreshInProgress = false;
+        let nextGraphFilterId = 0;
+
+        const graphAttributes = [
+            { key: 'rating1', label: 'Rating 1' },
+            { key: 'rating2', label: 'Rating 2' },
+            { key: 'rating3', label: 'Rating 3' },
+            { key: 'rating4', label: 'Rating 4' },
+            { key: 'rating5', label: 'Rating 5' }
+        ];
+        const graphOperators = [
+            { value: '>', label: '>' },
+            { value: '>=', label: '>=' },
+            { value: '=', label: '=' },
+            { value: '<=', label: '<=' },
+            { value: '<', label: '<' }
+        ];
+
+        function hasNotification(record) {
+            return Boolean(record.notification);
+        }
+
+        function countryCodeFromText(text) {
+            if (!text) return null;
+            // Extract ISO 3166-1 alpha-2 code from Regional Indicator emoji pair
+            const riMatch = text.match(/[\u{1F1E0}-\u{1F1FF}][\u{1F1E0}-\u{1F1FF}]/u);
+            if (riMatch) {
+                const cp = [...riMatch[0]].map(c => c.codePointAt(0) - 0x1F1E6 + 65);
+                return String.fromCharCode(...cp).toLowerCase();
+            }
+            // If the whole value is a plain 2-letter code
+            if (/^[A-Za-z]{2}$/.test(text.trim())) return text.trim().toLowerCase();
+            return null;
+        }
+
+        function renderCountryEl(countryText) {
+            const el = document.createElement('div');
+            el.className = 'country';
+            const code = countryCodeFromText(countryText);
+            if (code) {
+                const img = document.createElement('img');
+                img.className = 'flag-img';
+                img.src = `https://flagcdn.com/w40/${code}.png`;
+                img.alt = '';
+                img.setAttribute('aria-hidden', 'true');
+                img.onerror = () => img.remove();
+                el.appendChild(img);
+            } else {
+                el.append('🌍 ');
+            }
+            el.append(countryText ?? '');
+            return el;
+        }
+
+        function calculateScore(record) {
+            if (Boolean(record.inactive)) return 0;
+            const ratings = [record.rating1, record.rating2, record.rating3, record.rating4, record.rating5];
+            return ratings.reduce((sum, value) => sum + (Number(value) || 0), 0);
+        }
+
+        function setMessage(text, isError = false) {
+            message.textContent = text;
+            message.classList.toggle('error', isError);
+            message.hidden = !text;
+        }
+
+        function appendText(parent, tag, className, text) {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.textContent = text ?? '';
+            parent.appendChild(element);
+            return element;
+        }
+
+        function formatPropertyValue(value) {
+            if (Array.isArray(value)) return value.join(', ');
+            if (typeof value === 'object' && value !== null) {
+                if ('start' in value) return value.start ?? '';
+                return JSON.stringify(value);
+            }
+            return value == null ? '' : String(value);
+        }
+
+        function renderCards() {
+            container.replaceChildren();
+            const search = searchInput.value.trim().toLocaleLowerCase('en-US');
+            const selectedCountry = countryFilter.value;
+            const filtered = records
+                .filter(record => selectedCountry === 'all' || record.country === selectedCountry)
+                .filter(record => String(record.name ?? '').toLocaleLowerCase('en-US').includes(search))
+                .sort((a, b) => Number(hasNotification(b)) - Number(hasNotification(a))
+                    || calculateScore(b) - calculateScore(a));
+
+            filtered.forEach(record => {
+                const card = document.createElement('article');
+                const notificationPending = hasNotification(record);
+                card.className = `card${notificationPending ? ' unread' : ''}`;
+                appendText(card, 'div', 'name', record.name);
+                card.appendChild(renderCountryEl(record.country));
+
+                const scores = document.createElement('div');
+                scores.className = 'scores';
+                [
+                    ['Rating 1', record.rating1],
+                    ['Rating 2', record.rating2],
+                    ['Rating 3', record.rating3],
+                    ['Rating 4', record.rating4],
+                    ['Rating 5', record.rating5],
+                    ['Score', calculateScore(record)]
+                ].forEach(([label, value]) => {
+                    const box = document.createElement('div');
+                    box.className = 'score-box';
+                    box.append(document.createTextNode(label));
+                    appendText(box, 'span', '', value ?? 0);
+                    scores.appendChild(box);
+                });
+                card.appendChild(scores);
+
+                appendText(card, 'div', 'app-tag', `App: ${record.app ?? ''}`);
+                if (record.notes) appendText(card, 'p', 'notes', record.notes);
+                if (record.dailyTalkPlan) {
+                    const dailyTalkPlan = document.createElement('p');
+                    dailyTalkPlan.className = 'daily-talk-plan';
+                    const dailyTalkPlanLabel = document.createElement('strong');
+                    dailyTalkPlanLabel.textContent = 'Daily Talk Plan: ';
+                    dailyTalkPlan.append(dailyTalkPlanLabel, document.createTextNode(record.dailyTalkPlan));
+                    card.appendChild(dailyTalkPlan);
+                }
+
+                const omittedProperties = new Set([
+                    'name', 'country', 'app', 'notes', 'profile',
+                    'notification', 'inactive', 'flagged',
+                    'rating 1', 'rating 2', 'rating 3', 'rating 4', 'rating 5', 'score',
+                    'status', 'present', 'daily talk plan'
+                ]);
+                const extraProperties = Object.entries(record.notion_properties ?? {})
+                    .filter(([name, value]) => {
+                        const normalized = name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+                        return !omittedProperties.has(normalized)
+                            && value !== null
+                            && value !== ''
+                            && value !== false
+                            && (!Array.isArray(value) || value.length > 0);
+                    });
+
+                if (extraProperties.length) {
+                    const details = document.createElement('div');
+                    details.className = 'extra-properties';
+                    extraProperties.forEach(([name, value]) => {
+                        const line = document.createElement('div');
+                        const label = document.createElement('strong');
+                        label.textContent = `${name}: `;
+                        line.append(label, document.createTextNode(formatPropertyValue(value)));
+                        details.appendChild(line);
+                    });
+                    card.appendChild(details);
+                }
+
+                const actions = document.createElement('div');
+                actions.className = 'card-actions';
+                const editButton = document.createElement('button');
+                editButton.className = 'btn-secondary';
+                editButton.textContent = 'Edit';
+                editButton.disabled = !Object.values(editableFields).some(field => field.available);
+                editButton.addEventListener('click', () => openRecordDialog(record));
+                actions.appendChild(editButton);
+
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'btn-danger';
+                deleteButton.textContent = 'Delete';
+                deleteButton.setAttribute('aria-label', `Delete ${record.name}`);
+                deleteButton.addEventListener('click', () => deleteRecord(record, deleteButton));
+                actions.appendChild(deleteButton);
+
+                if (normalizeStatus(record.status) === 'absent') {
+                    const presenceButton = document.createElement('button');
+                    presenceButton.className = 'btn-absent';
+                    presenceButton.textContent = '🟡 Absent · mark present';
+                    presenceButton.setAttribute('aria-label', `Mark ${record.name} as present`);
+                    presenceButton.addEventListener('click', () => markPresent(record.id, presenceButton));
+                    actions.appendChild(presenceButton);
+                }
+
+                if (notificationPending) {
+                    const clearButton = document.createElement('button');
+                    clearButton.className = 'btn-clear';
+                    clearButton.textContent = 'Mark as read';
+                    clearButton.addEventListener('click', () => clearUnread(record.id, clearButton));
+                    actions.appendChild(clearButton);
+                }
+
+                card.appendChild(actions);
+                container.appendChild(card);
+            });
+
+            setMessage(filtered.length
+                ? ''
+                : records.length
+                    ? 'No records match the filters.'
+                    : 'No records found in Notion.');
+        }
+
+        function updateCountryOptions() {
+            const selected = countryFilter.value;
+            const countries = [...new Set(records.map(record => record.country).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'en-US'));
+            countryFilter.replaceChildren(new Option('All countries', 'all'));
+            countries.forEach(country => countryFilter.add(new Option(country, country)));
+            countryFilter.value = countries.includes(selected) ? selected : 'all';
+        }
+
+        function renderNotificationQueue() {
+            notificationQueueList.replaceChildren();
+            notificationQueue.hidden = pendingNotifications.length === 0;
+
+            pendingNotifications.forEach(notification => {
+                const item = document.createElement('div');
+                item.className = 'queue-item';
+
+                const summary = document.createElement('div');
+                summary.className = 'queue-item-title';
+                summary.append(document.createTextNode(notification.title || '(no title)'));
+                const details = document.createElement('small');
+                const receivedAt = new Intl.DateTimeFormat('en-US', {
+                    dateStyle: 'short',
+                    timeStyle: 'short'
+                }).format(new Date(notification.receivedAt));
+                details.textContent = `${notification.app} · ${receivedAt}`;
+                summary.appendChild(details);
+
+                const select = document.createElement('select');
+                select.setAttribute('aria-label', `Choose a record for the notification from ${notification.title}`);
+                select.add(new Option('Select a record...', ''));
+                const suggested = records.filter(record =>
+                    !record.inactive && notification.candidateIds.includes(record.id));
+                const suggestedIds = new Set(suggested.map(record => record.id));
+                const otherActive = records.filter(record => !record.inactive && !suggestedIds.has(record.id));
+
+                const addOptions = (label, records) => {
+                    if (!records.length) return;
+                    const group = document.createElement('optgroup');
+                    group.label = label;
+                    records.forEach(record => group.appendChild(new Option(
+                        `${record.name}${record.country ? ` · ${record.country}` : ''}`,
+                        record.id
+                    )));
+                    select.appendChild(group);
+                };
+                addOptions('Suggestions by app and name', suggested);
+                addOptions('Other active records', otherActive);
+                select.value = queueSelections.get(notification.id) ?? '';
+                select.addEventListener('change', () => {
+                    queueSelections.set(notification.id, select.value);
+                });
+
+                const resolveButton = document.createElement('button');
+                resolveButton.type = 'button';
+                resolveButton.textContent = 'Link and mark';
+                resolveButton.disabled = records.every(record => record.inactive);
+                resolveButton.addEventListener('click', () =>
+                    resolveQueuedNotification(notification.id, select.value, resolveButton));
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'queue-remove';
+                removeButton.textContent = 'Remove';
+                removeButton.setAttribute('aria-label', `Remove notification from ${notification.title}`);
+                removeButton.addEventListener('click', () =>
+                    removeQueuedNotification(notification.id, removeButton));
+
+                const actions = document.createElement('div');
+                actions.className = 'card-actions';
+                actions.append(resolveButton, removeButton);
+                item.append(summary, select, actions);
+                notificationQueueList.appendChild(item);
+            });
+            clearNotificationQueueButton.disabled = pendingNotifications.length === 0;
+        }
+
+        async function fetchPendingNotifications({ quiet = false } = {}) {
+            if (queueRefreshInProgress) return;
+            queueRefreshInProgress = true;
+            try {
+                const result = await apiRequest('/api/notifications/pending');
+                pendingNotifications = result.notifications;
+                const pendingIds = new Set(pendingNotifications.map(item => item.id));
+                queueSelections.forEach((_, id) => {
+                    if (!pendingIds.has(id)) queueSelections.delete(id);
+                });
+                renderNotificationQueue();
+            } catch (error) {
+                console.error('Error loading notification queue:', error);
+                if (!quiet) setMessage(`Could not load the queue: ${error.message}`, true);
+            } finally {
+                queueRefreshInProgress = false;
+            }
+        }
+
+        async function refreshAll({ quiet = false } = {}) {
+            await fetchRecords({ quiet });
+            await fetchPendingNotifications({ quiet });
+        }
+
+        function setActiveView(view) {
+            const showGraphs = view === 'graphs';
+            recordsView.hidden = showGraphs;
+            graphsView.hidden = !showGraphs;
+            recordsViewButton.setAttribute('aria-pressed', String(!showGraphs));
+            graphsViewButton.setAttribute('aria-pressed', String(showGraphs));
+            if (showGraphs) renderCountryChart();
+        }
+
+        function addGraphFilter() {
+            const id = String(nextGraphFilterId++);
+            const row = document.createElement('div');
+            row.className = 'graph-filter';
+            row.dataset.filterId = id;
+
+            const attributeLabel = document.createElement('label');
+            attributeLabel.append(document.createTextNode('Attribute'));
+            const attributeSelect = document.createElement('select');
+            attributeSelect.setAttribute('aria-label', 'Filter attribute');
+            graphAttributes.forEach(attribute => {
+                attributeSelect.add(new Option(attribute.label, attribute.key));
+            });
+            attributeLabel.appendChild(attributeSelect);
+
+            const operatorLabel = document.createElement('label');
+            operatorLabel.append(document.createTextNode('Operator'));
+            const operatorSelect = document.createElement('select');
+            operatorSelect.setAttribute('aria-label', 'Filter operator');
+            graphOperators.forEach(operator => {
+                operatorSelect.add(new Option(operator.label, operator.value));
+            });
+            operatorLabel.appendChild(operatorSelect);
+
+            const valueLabel = document.createElement('label');
+            valueLabel.append(document.createTextNode('Value'));
+            const valueInput = document.createElement('input');
+            valueInput.type = 'number';
+            valueInput.step = 'any';
+            valueInput.placeholder = 'E.g. 7';
+            valueInput.setAttribute('aria-label', 'Filter value');
+            valueLabel.appendChild(valueInput);
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'remove-graph-filter';
+            removeButton.textContent = 'Remove';
+            removeButton.setAttribute('aria-label', 'Remove filter');
+
+            row.append(attributeLabel, operatorLabel, valueLabel, removeButton);
+            graphFilters.appendChild(row);
+            renderCountryChart();
+        }
+
+        function renderCountryChart() {
+            const activeFilters = [...graphFilters.querySelectorAll('.graph-filter')].flatMap(row => {
+                const [attribute, operator, value] = row.querySelectorAll('select, input');
+                if (!value.value.trim() || !Number.isFinite(value.valueAsNumber)) return [];
+                return [{
+                    attribute: attribute.value,
+                    operator: operator.value,
+                    value: value.valueAsNumber
+                }];
+            });
+            const filteredRecords = records.filter(record => activeFilters.every(filter => {
+                const score = Number(record[filter.attribute]);
+                if (!Number.isFinite(score)) return false;
+                if (filter.operator === '>') return score > filter.value;
+                if (filter.operator === '>=') return score >= filter.value;
+                if (filter.operator === '=') return score === filter.value;
+                if (filter.operator === '<=') return score <= filter.value;
+                return score < filter.value;
+            }));
+
+            const totals = new Map();
+            filteredRecords.forEach(record => {
+                const country = String(record.country ?? '').trim() || 'No country';
+                totals.set(country, (totals.get(country) ?? 0) + 1);
+            });
+            const countries = [...totals.entries()]
+                .sort(([countryA, countA], [countryB, countB]) =>
+                    countB - countA || countryA.localeCompare(countryB, 'en-US'));
+            const countryCount = countries.length;
+            graphSummary.textContent = `${filteredRecords.length} ${filteredRecords.length === 1 ? 'record' : 'records'} in ${countryCount} ${countryCount === 1 ? 'country' : 'countries'}`;
+            countryChart.replaceChildren();
+
+            if (!countries.length) {
+                const empty = document.createElement('p');
+                empty.className = 'graph-empty';
+                empty.textContent = records.length
+                    ? 'No records match the selected filters.'
+                    : 'No records available to draw the chart.';
+                countryChart.appendChild(empty);
+                return;
+            }
+
+            const maximum = countries[0][1];
+            countries.forEach(([country, count]) => {
+                const row = document.createElement('div');
+                row.className = 'country-chart-row';
+                row.setAttribute('role', 'listitem');
+                const label = document.createElement('span');
+                label.className = 'country-chart-label';
+                const chartCode = countryCodeFromText(country);
+                if (chartCode) {
+                    const fi = document.createElement('img');
+                    fi.className = 'flag-img';
+                    fi.src = `https://flagcdn.com/w40/${chartCode}.png`;
+                    fi.alt = '';
+                    fi.setAttribute('aria-hidden', 'true');
+                    fi.onerror = () => fi.remove();
+                    label.appendChild(fi);
+                }
+                label.append(country);
+                const track = document.createElement('div');
+                track.className = 'country-chart-track';
+                track.setAttribute('role', 'img');
+                track.setAttribute('aria-label', `${country}: ${count} records`);
+                const bar = document.createElement('div');
+                bar.className = 'country-chart-bar';
+                bar.style.width = `${(count / maximum) * 100}%`;
+                track.appendChild(bar);
+                const countLabel = document.createElement('span');
+                countLabel.className = 'country-chart-count';
+                countLabel.textContent = String(count);
+                row.append(label, track, countLabel);
+                countryChart.appendChild(row);
+            });
+        }
+
+        async function resolveQueuedNotification(notificationId, recordId, button) {
+            if (!recordId) {
+                setMessage('Choose a record before linking the notification.', true);
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                await apiRequest(
+                    `/api/notifications/pending/${encodeURIComponent(notificationId)}/resolve`,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({ recordId })
+                    }
+                );
+                queueSelections.delete(notificationId);
+                await refreshAll({ quiet: true });
+                setMessage('Notification linked and marked in Notion.');
+            } catch (error) {
+                console.error('Error linking notification:', error);
+                button.disabled = false;
+                setMessage(`Could not link the notification: ${error.message}`, true);
+            }
+        }
+
+        async function removeQueuedNotification(notificationId, button) {
+            button.disabled = true;
+            try {
+                await apiRequest(`/api/notifications/pending/${encodeURIComponent(notificationId)}`, {
+                    method: 'DELETE'
+                });
+                queueSelections.delete(notificationId);
+                await fetchPendingNotifications({ quiet: true });
+                setMessage('Notification removed from the queue.');
+            } catch (error) {
+                console.error('Error removing notification from queue:', error);
+                button.disabled = false;
+                setMessage(`Could not remove the notification: ${error.message}`, true);
+            }
+        }
+
+        async function clearNotificationQueue() {
+            if (!pendingNotifications.length) return;
+            if (!window.confirm(`Remove ${pendingNotifications.length} notification(s) from the queue? This does not change Notion.`)) {
+                return;
+            }
+
+            clearNotificationQueueButton.disabled = true;
+            try {
+                await apiRequest('/api/notifications/pending', { method: 'DELETE' });
+                pendingNotifications = [];
+                queueSelections.clear();
+                renderNotificationQueue();
+                setMessage('Notification queue cleared.');
+            } catch (error) {
+                console.error('Error clearing notification queue:', error);
+                setMessage(`Could not clear the queue: ${error.message}`, true);
+                clearNotificationQueueButton.disabled = false;
+            }
+        }
+
+        async function apiRequest(path, options = {}) {
+            const response = await fetch(path, {
+                ...options,
+                headers: {
+                    Accept: 'application/json',
+                    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                    ...options.headers
+                },
+                cache: 'no-store'
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                if (response.status === 401 && path !== '/api/session') {
+                    showSignIn();
+                }
+                throw new Error(result.error ?? `Request failed (${response.status})`);
+            }
+            return result;
+        }
+
+        function normalizeStatus(value) {
+            return String(value ?? '')
+                .normalize('NFD')
+                .replace(/\p{Diacritic}/gu, '')
+                .trim()
+                .toLocaleLowerCase('en-US');
+        }
+
+        function setFieldOptions(select, field, currentValue = '') {
+            select.replaceChildren(new Option('Select...', ''));
+            const options = new Set([
+                ...(field.options ?? []),
+                ...records.map(record => record.country).filter(Boolean),
+                ...(currentValue ? [currentValue] : [])
+            ]);
+            [...options].sort((a, b) => a.localeCompare(b, 'en-US'))
+                .forEach(option => select.add(new Option(option, option)));
+            select.value = currentValue;
+        }
+
+        function buildRecordField(key, descriptor, record) {
+            if (!descriptor.available && !(key === 'flagged' && record?.flaggedAvailable)) return null;
+
+            const label = document.createElement('label');
+            label.htmlFor = `recordField-${key}`;
+            label.append(document.createTextNode(descriptor.label));
+
+            let control;
+            const value = ({
+                name: record?.name ?? '',
+                country: record?.country ?? '',
+                profile: record?.profile ?? '',
+                rating1: record?.rating1 ?? '',
+                rating2: record?.rating2 ?? '',
+                rating3: record?.rating3 ?? '',
+                rating4: record?.rating4 ?? '',
+                rating5: record?.rating5 ?? '',
+                notes: record?.notes ?? '',
+                dailyTalkPlan: record?.dailyTalkPlan ?? '',
+                app: record?.app ?? '',
+                inactive: record?.inactive ?? false,
+                flagged: record?.flagged ?? false
+            })[key];
+
+            if (key === 'inactive' || key === 'flagged') {
+                control = document.createElement('input');
+                control.type = 'checkbox';
+                control.checked = value;
+                label.className = 'checkbox-field';
+            } else if (key === 'notes' || key === 'dailyTalkPlan') {
+                control = document.createElement('textarea');
+                control.maxLength = 5000;
+            } else if (key === 'profile' || key === 'app') {
+                control = document.createElement('textarea');
+                control.maxLength = 2000;
+            } else if (key === 'country' && descriptor.type === 'select') {
+                control = document.createElement('select');
+                setFieldOptions(control, descriptor, value);
+            } else {
+                control = document.createElement('input');
+                control.type = ['rating1', 'rating2', 'rating3', 'rating4', 'rating5']
+                    .includes(key) ? 'number' : 'text';
+                if (control.type === 'number') control.step = 'any';
+                if (key === 'name') control.required = true;
+                if (key === 'notes') control.maxLength = 5000;
+                if (key === 'app') control.maxLength = 2000;
+                if (key === 'country') control.maxLength = 2000;
+            }
+
+            control.id = `recordField-${key}`;
+            control.name = key;
+            if (key === 'name') control.autocomplete = 'name';
+            if (control.type !== 'checkbox') control.value = value;
+            label.appendChild(control);
+            return label;
+        }
+
+        function openRecordDialog(record = null) {
+            activeRecordId = record?.id ?? null;
+            recordDialogTitle.textContent = record ? 'Edit record' : 'Add record';
+            recordFields.replaceChildren();
+            recordFormError.hidden = true;
+
+            Object.entries(editableFields).forEach(([key, descriptor]) => {
+                const field = buildRecordField(key, descriptor, record);
+                if (field) recordFields.appendChild(field);
+            });
+
+            if (!recordFields.children.length) {
+                setMessage('No editable properties found in the Notion database.', true);
+                return;
+            }
+            recordDialog.showModal();
+        }
+
+        async function loadEditableFields() {
+            try {
+                const result = await apiRequest('/api/schema');
+                editableFields = result.fields;
+                addRecordButton.disabled = !editableFields.name?.available;
+                flaggedButton.disabled = !editableFields.flagged?.available;
+                if (!editableFields.name?.available) {
+                    setMessage('The Notion database title property was not found.', true);
+                }
+            } catch (error) {
+                console.error('Error loading Notion properties:', error);
+                editableFields = {};
+                addRecordButton.disabled = true;
+                flaggedButton.disabled = true;
+                setMessage(`Could not load editable fields: ${error.message}`, true);
+            }
+        }
+
+        function recordFormValue(formData, key) {
+            if (key === 'inactive' || key === 'flagged') {
+                return Boolean(recordForm.elements.namedItem(key)?.checked);
+            }
+            const value = formData.get(key);
+            if (value === null) return undefined;
+            if (['rating1', 'rating2', 'rating3', 'rating4', 'rating5'].includes(key)) {
+                return value === '' ? 0 : Number(value);
+            }
+            return String(value);
+        }
+
+        async function saveRecord(event) {
+            event.preventDefault();
+            saveRecordButton.disabled = true;
+            recordFormError.hidden = true;
+
+            try {
+                const formData = new FormData(recordForm);
+                const payload = {};
+                Object.entries(editableFields).forEach(([key, descriptor]) => {
+                    const activeRecord = records.find(record => record.id === activeRecordId);
+                    if (descriptor.available || key === 'flagged' && activeRecord?.flaggedAvailable) {
+                        payload[key] = recordFormValue(formData, key);
+                    }
+                });
+                const isNew = activeRecordId === null;
+                await apiRequest(isNew ? '/api/records' : `/api/records/${encodeURIComponent(activeRecordId)}`, {
+                    method: isNew ? 'POST' : 'PATCH',
+                    body: JSON.stringify(payload)
+                });
+                recordDialog.close();
+                await fetchRecords();
+                setMessage(isNew ? 'Record added to Notion.' : 'Record updated in Notion.');
+            } catch (error) {
+                recordFormError.textContent = error.message;
+                recordFormError.hidden = false;
+            } finally {
+                saveRecordButton.disabled = false;
+            }
+        }
+
+        function showApp() {
+            authPanel.hidden = true;
+            appContent.hidden = false;
+            accountActions.hidden = false;
+            authError.hidden = true;
+            connectionStatus.textContent = 'Private access';
+            pendingNotifications = [];
+            renderNotificationQueue();
+        }
+
+        function showSignIn() {
+            authPanel.hidden = false;
+            appContent.hidden = true;
+            accountActions.hidden = true;
+            container.replaceChildren();
+            records = [];
+            connectionStatus.textContent = 'Private access';
+        }
+
+        async function initialize() {
+            try {
+                const session = await apiRequest('/api/session');
+                if (!session.authenticated) {
+                    showSignIn();
+                    return;
+                }
+
+                showApp();
+                await loadEditableFields();
+                await refreshAll();
+            } catch (error) {
+                showSignIn();
+                authError.textContent = `Could not verify access: ${error.message}`;
+                authError.hidden = false;
+            }
+        }
+
+        signInForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            signInButton.disabled = true;
+            authError.hidden = true;
+
+            try {
+                await apiRequest('/api/session', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'login',
+                        passphrase: passphraseInput.value
+                    })
+                });
+                passphraseInput.value = '';
+                showApp();
+                await loadEditableFields();
+                await refreshAll();
+            } catch (error) {
+                authError.textContent = error.message;
+                authError.hidden = false;
+                passphraseInput.focus();
+            } finally {
+                signInButton.disabled = false;
+            }
+        });
+
+        signOutButton.addEventListener('click', async () => {
+            signOutButton.disabled = true;
+            try {
+                await apiRequest('/api/session', {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'logout' })
+                });
+                showSignIn();
+                setMessage('');
+            } catch (error) {
+                console.error('Error signing out:', error);
+                setMessage(`Could not sign out: ${error.message}`, true);
+            } finally {
+                signOutButton.disabled = false;
+            }
+        });
+
+        async function fetchRecords({ quiet = false } = {}) {
+            if (refreshInProgress) return;
+            refreshInProgress = true;
+            if (!quiet) {
+                refreshButton.disabled = true;
+                connectionStatus.textContent = 'Loading records...';
+                setMessage('Loading records...');
+            }
+
+            try {
+                const accumulated = [];
+                let cursor = null;
+
+                do {
+                    const url = '/api/records' + (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
+                    const data = await apiRequest(url);
+                    accumulated.push(...data.records);
+                    cursor = data.nextCursor ?? null;
+
+                    if (cursor && !quiet) {
+                        connectionStatus.textContent = `Loading... ${accumulated.length} records`;
+                    }
+                } while (cursor);
+
+                records = accumulated;
+                flaggedButton.disabled = !editableFields.flagged?.available
+                    && !records.some(record => record.flaggedAvailable);
+                updateCountryOptions();
+                const count = `${records.length} record${records.length === 1 ? '' : 's'}`;
+                const updatedAt = new Intl.DateTimeFormat('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                }).format(new Date());
+                connectionStatus.textContent = `${count} · synced ${updatedAt}`;
+                renderCards();
+                renderCountryChart();
+            } catch (error) {
+                console.error('Error loading from Notion:', error);
+                connectionStatus.textContent = 'Sync failed';
+                if (!quiet || records.length) {
+                    setMessage(`Could not sync with Notion: ${error.message}`, true);
+                }
+            } finally {
+                refreshInProgress = false;
+                refreshButton.disabled = false;
+            }
+        }
+
+        function openFlaggedDialog() {
+            const greetedRecords = records
+                .filter(record => record.flagged === true)
+                .sort((a, b) => String(a.name).localeCompare(String(b.name), 'en-US'));
+            flaggedList.replaceChildren();
+            greetedRecords.forEach(record => {
+                const item = document.createElement('li');
+                item.textContent = `${record.name}${record.country ? ` · ${record.country}` : ''}`;
+                flaggedList.appendChild(item);
+            });
+            flaggedEmpty.hidden = greetedRecords.length > 0;
+            flaggedDialog.showModal();
+        }
+
+        async function clearUnread(id, button) {
+            button.disabled = true;
+            try {
+                await apiRequest(`/api/records/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+                await fetchRecords();
+            } catch (error) {
+                console.error('Error updating Notion:', error);
+                button.disabled = false;
+                setMessage(`Could not update Notion: ${error.message}`, true);
+            }
+        }
+
+        async function markPresent(id, button) {
+            button.disabled = true;
+            try {
+                await apiRequest(`/api/records/${encodeURIComponent(id)}/presence`, { method: 'PATCH' });
+                await fetchRecords();
+                setMessage('Status updated to Present in Notion.');
+            } catch (error) {
+                console.error('Error updating status in Notion:', error);
+                button.disabled = false;
+                setMessage(`Could not update the status: ${error.message}`, true);
+            }
+        }
+
+        async function deleteRecord(record, button) {
+            if (!window.confirm(`Delete "${record.name}" from Notion? The record moves to Notion Trash and can be restored from there for about 30 days.`)) {
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                await apiRequest(`/api/records/${encodeURIComponent(record.id)}`, { method: 'DELETE' });
+                await fetchRecords();
+                setMessage(`"${record.name}" deleted from Notion.`);
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                button.disabled = false;
+                setMessage(`Could not delete the record: ${error.message}`, true);
+            }
+        }
+
+        searchInput.addEventListener('input', renderCards);
+        countryFilter.addEventListener('change', renderCards);
+        recordsViewButton.addEventListener('click', () => setActiveView('records'));
+        graphsViewButton.addEventListener('click', () => setActiveView('graphs'));
+        addGraphFilterButton.addEventListener('click', addGraphFilter);
+        graphFilters.addEventListener('input', renderCountryChart);
+        graphFilters.addEventListener('change', renderCountryChart);
+        graphFilters.addEventListener('click', event => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const button = target.closest('.remove-graph-filter');
+            if (!button) return;
+            button.closest('.graph-filter')?.remove();
+            renderCountryChart();
+        });
+        refreshButton.addEventListener('click', refreshAll);
+        addRecordButton.addEventListener('click', () => openRecordDialog());
+        flaggedButton.addEventListener('click', openFlaggedDialog);
+        recordForm.addEventListener('submit', saveRecord);
+        cancelRecordButton.addEventListener('click', () => recordDialog.close());
+        closeFlaggedButton.addEventListener('click', () => flaggedDialog.close());
+        clearNotificationQueueButton?.addEventListener('click', () => clearNotificationQueue());
+        window.setInterval(() => {
+            if (document.visibilityState === 'visible' && !appContent.hidden && !recordDialog.open && !flaggedDialog.open) {
+                refreshAll({ quiet: true });
+            }
+        }, automaticRefreshIntervalMs);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && !appContent.hidden && !recordDialog.open && !flaggedDialog.open) {
+                refreshAll({ quiet: true });
+            }
+        });
+        initialize();
+    </script>
+</body>
+</html>

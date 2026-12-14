@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Notion Cards",
+  "short_name": "Notion Cards",
+  "description": "Private Notion records dashboard",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
