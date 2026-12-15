@@ -310,16 +310,21 @@
         </header>
 
         <section id="authPanel" class="auth-panel" hidden>
-            <h2>Private access</h2>
-            <p>Enter your passphrase to open the dashboard.</p>
+            <h2 id="authTitle">Sign in</h2>
+            <p id="authHint">Sign in to open your dashboard.</p>
             <p id="authError" class="auth-error" role="alert" hidden></p>
             <form id="signInForm">
-                <label for="passphraseInput">
-                    Private passphrase
-                    <input id="passphraseInput" type="password" autocomplete="current-password" required>
+                <label for="emailInput">
+                    Email
+                    <input id="emailInput" type="email" autocomplete="email" required>
+                </label>
+                <label for="passwordInput">
+                    Password
+                    <input id="passwordInput" type="password" autocomplete="current-password" required>
                 </label>
                 <button id="signInButton" type="submit">Sign in</button>
             </form>
+            <p><button id="toggleAuthModeButton" type="button" class="btn-secondary">Create an account</button></p>
         </section>
 
         <section id="appContent" hidden>
@@ -333,7 +338,7 @@
             <select id="countryFilter" aria-label="Filter by country">
                 <option value="all">All countries</option>
             </select>
-            <button id="refreshButton" type="button">Refresh Notion</button>
+            <button id="refreshButton" type="button">Refresh</button>
             <button id="addRecordButton" type="button">Add record</button>
             <button id="flaggedButton" type="button">Flagged</button>
         </section>
@@ -343,7 +348,7 @@
                 <h2>Notifications to identify</h2>
                 <button id="clearNotificationQueueButton" class="queue-remove" type="button">Clear queue</button>
             </div>
-            <p>Could not safely identify a single active record. Choose the right person to mark the notification in Notion.</p>
+            <p>Could not safely identify a single active record. Choose the right person to mark the notification.</p>
             <div id="notificationQueueList" class="queue-list"></div>
         </section>
 
@@ -371,7 +376,7 @@
             <p id="recordFormError" class="dialog-error" role="alert" hidden></p>
             <div class="dialog-actions">
                 <button id="cancelRecordButton" class="btn-secondary" type="button">Cancel</button>
-                <button id="saveRecordButton" type="submit">Save to Notion</button>
+                <button id="saveRecordButton" type="submit">Save record</button>
             </div>
         </form>
     </dialog>
@@ -395,11 +400,16 @@
         const authPanel = document.getElementById('authPanel');
         const appContent = document.getElementById('appContent');
         const signInForm = document.getElementById('signInForm');
-        const passphraseInput = document.getElementById('passphraseInput');
         const signInButton = document.getElementById('signInButton');
         const authError = document.getElementById('authError');
         const accountActions = document.getElementById('accountActions');
         const signOutButton = document.getElementById('signOutButton');
+        const emailInput = document.getElementById('emailInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const authTitle = document.getElementById('authTitle');
+        const authHint = document.getElementById('authHint');
+        const toggleAuthModeButton = document.getElementById('toggleAuthModeButton');
+        let authMode = 'login';
         const addRecordButton = document.getElementById('addRecordButton');
         const recordsView = document.getElementById('recordsView');
         const graphsView = document.getElementById('graphsView');
@@ -631,7 +641,7 @@
                 ? ''
                 : records.length
                     ? 'No records match the filters.'
-                    : 'No records found in Notion.');
+                    : 'No records found.');
         }
 
         function updateCountryOptions() {
@@ -881,7 +891,7 @@
                 );
                 queueSelections.delete(notificationId);
                 await refreshAll({ quiet: true });
-                setMessage('Notification linked and marked in Notion.');
+                setMessage('Notification linked and marked.');
             } catch (error) {
                 console.error('Error linking notification:', error);
                 button.disabled = false;
@@ -907,7 +917,7 @@
 
         async function clearNotificationQueue() {
             if (!pendingNotifications.length) return;
-            if (!window.confirm(`Remove ${pendingNotifications.length} notification(s) from the queue? This does not change Notion.`)) {
+            if (!window.confirm(`Remove ${pendingNotifications.length} notification(s) from the queue? This does not change any record.`)) {
                 return;
             }
 
@@ -1034,7 +1044,7 @@
             });
 
             if (!recordFields.children.length) {
-                setMessage('No editable properties found in the Notion database.', true);
+                setMessage('No editable fields are available.', true);
                 return;
             }
             recordDialog.showModal();
@@ -1047,7 +1057,7 @@
                 addRecordButton.disabled = !editableFields.name?.available;
                 flaggedButton.disabled = !editableFields.flagged?.available;
                 if (!editableFields.name?.available) {
-                    setMessage('The Notion database title property was not found.', true);
+                    setMessage('Record fields are unavailable.', true);
                 }
             } catch (error) {
                 console.error('Error loading Notion properties:', error);
@@ -1091,7 +1101,7 @@
                 });
                 recordDialog.close();
                 await fetchRecords();
-                setMessage(isNew ? 'Record added to Notion.' : 'Record updated in Notion.');
+                setMessage(isNew ? 'Record added.' : 'Record updated.');
             } catch (error) {
                 recordFormError.textContent = error.message;
                 recordFormError.hidden = false;
@@ -1137,6 +1147,23 @@
             }
         }
 
+        function setAuthMode(mode) {
+            authMode = mode;
+            const isSignup = mode === 'signup';
+            authTitle.textContent = isSignup ? 'Create account' : 'Sign in';
+            authHint.textContent = isSignup
+                ? 'Create your account to start tracking records.'
+                : 'Sign in to open your dashboard.';
+            signInButton.textContent = isSignup ? 'Create account' : 'Sign in';
+            toggleAuthModeButton.textContent = isSignup ? 'Already have an account? Sign in' : 'Create an account';
+            passwordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
+            authError.hidden = true;
+        }
+
+        toggleAuthModeButton.addEventListener('click', () => {
+            setAuthMode(authMode === 'login' ? 'signup' : 'login');
+        });
+
         signInForm.addEventListener('submit', async event => {
             event.preventDefault();
             signInButton.disabled = true;
@@ -1146,18 +1173,19 @@
                 await apiRequest('/api/session', {
                     method: 'POST',
                     body: JSON.stringify({
-                        action: 'login',
-                        passphrase: passphraseInput.value
+                        action: authMode,
+                        email: emailInput.value,
+                        password: passwordInput.value
                     })
                 });
-                passphraseInput.value = '';
+                passwordInput.value = '';
                 showApp();
                 await loadEditableFields();
                 await refreshAll();
             } catch (error) {
                 authError.textContent = error.message;
                 authError.hidden = false;
-                passphraseInput.focus();
+                passwordInput.focus();
             } finally {
                 signInButton.disabled = false;
             }
@@ -1221,7 +1249,7 @@
                 console.error('Error loading from Notion:', error);
                 connectionStatus.textContent = 'Sync failed';
                 if (!quiet || records.length) {
-                    setMessage(`Could not sync with Notion: ${error.message}`, true);
+                    setMessage(`Could not sync records: ${error.message}`, true);
                 }
             } finally {
                 refreshInProgress = false;
@@ -1251,7 +1279,7 @@
             } catch (error) {
                 console.error('Error updating Notion:', error);
                 button.disabled = false;
-                setMessage(`Could not update Notion: ${error.message}`, true);
+                setMessage(`Could not update records: ${error.message}`, true);
             }
         }
 
@@ -1260,7 +1288,7 @@
             try {
                 await apiRequest(`/api/records/${encodeURIComponent(id)}/presence`, { method: 'PATCH' });
                 await fetchRecords();
-                setMessage('Status updated to Present in Notion.');
+                setMessage('Status updated to Present.');
             } catch (error) {
                 console.error('Error updating status in Notion:', error);
                 button.disabled = false;
@@ -1269,7 +1297,7 @@
         }
 
         async function deleteRecord(record, button) {
-            if (!window.confirm(`Delete "${record.name}" from Notion? The record moves to Notion Trash and can be restored from there for about 30 days.`)) {
+            if (!window.confirm(`Delete "${record.name}"? This cannot be undone.`)) {
                 return;
             }
 
@@ -1277,7 +1305,7 @@
             try {
                 await apiRequest(`/api/records/${encodeURIComponent(record.id)}`, { method: 'DELETE' });
                 await fetchRecords();
-                setMessage(`"${record.name}" deleted from Notion.`);
+                setMessage(`"${record.name}" deleted.`);
             } catch (error) {
                 console.error('Error deleting record:', error);
                 button.disabled = false;

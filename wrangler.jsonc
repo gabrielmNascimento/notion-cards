@@ -10,31 +10,29 @@
   },
   "workers_dev": true,
   "preview_urls": false,
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "NOTIFICATION_QUEUE",
-        "class_name": "NotificationQueue"
-      }
-    ]
-  },
-  "migrations": [
+  "d1_databases": [
     {
-      "tag": "v1",
-      "new_sqlite_classes": ["NotificationQueue"]
+      "binding": "DB",
+      "database_name": "notion-cards",
+      "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
   "ratelimits": [
     {
-      "name": "LOGIN_RATE_LIMITER",
+      "name": "AUTH_RATE_LIMITER",
       "namespace_id": "9274301",
       "simple": {
         "limit": 5,
         "period": 60
       }
+    },
+    {
+      "name": "WRITE_RATE_LIMITER",
+      "namespace_id": "9274302",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
     }
-  ],
-  "vars": {
-    "NOTION_DATABASE_ID": "REPLACE_WITH_YOUR_NOTION_DATABASE_ID"
-  }
+  ]
 }
