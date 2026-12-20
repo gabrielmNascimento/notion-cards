@@ -409,10 +409,10 @@ type RecordInputValue = string | number | boolean;
 type RecordInput = Partial<Record<string, RecordInputValue>>;
 
 const textFieldMax: Record<string, number> = {
-    name: 500, country: 2000, profile: 2000, app: 2000, notes: 5000, dailyTalkPlan: 5000, status: 100,
+    name: 500, nickname: 500, country: 2000, profile: 2000, app: 2000, notes: 5000, dailyTalkPlan: 5000, status: 100,
 };
 const recordFieldLabels: Record<string, string> = {
-    name: "Name", country: "Country", profile: "Profile", app: "App", notes: "Notes",
+    name: "Name", nickname: "Nickname", country: "Country", profile: "Profile", app: "App", notes: "Notes",
     dailyTalkPlan: "Daily Talk Plan", status: "Status",
     rating1: "Rating 1", rating2: "Rating 2", rating3: "Rating 3", rating4: "Rating 4", rating5: "Rating 5",
     inactive: "Inactive", flagged: "Flagged", notification: "Notification", present: "Present",
@@ -456,7 +456,7 @@ function parseRecordInput(body: Record<string, unknown>, isCreate: boolean): Rec
 }
 
 const columnForField: Record<string, string> = {
-    name: "name", country: "country", profile: "profile", app: "app", notes: "notes",
+    name: "name", nickname: "country", country: "country", profile: "profile", app: "app", notes: "notes",
     dailyTalkPlan: "daily_talk_plan", status: "status",
     rating1: "rating1", rating2: "rating2", rating3: "rating3", rating4: "rating4", rating5: "rating5",
     inactive: "inactive", flagged: "flagged", notification: "notification", present: "present",
@@ -472,18 +472,7 @@ function dbValue(field: string, value: RecordInputValue | undefined): string | n
 
 const schemaFields = {
     name: { label: "Name", available: true, type: "title" },
-    country: { label: "Country", available: true, type: "rich_text" },
-    profile: { label: "Profile", available: true, type: "rich_text" },
-    app: { label: "App", available: true, type: "rich_text" },
-    notes: { label: "Notes", available: true, type: "rich_text" },
-    dailyTalkPlan: { label: "Daily Talk Plan", available: true, type: "rich_text" },
-    rating1: { label: "Rating 1", available: true, type: "number" },
-    rating2: { label: "Rating 2", available: true, type: "number" },
-    rating3: { label: "Rating 3", available: true, type: "number" },
-    rating4: { label: "Rating 4", available: true, type: "number" },
-    rating5: { label: "Rating 5", available: true, type: "number" },
-    inactive: { label: "Inactive", available: true, type: "checkbox" },
-    flagged: { label: "Flagged", available: true, type: "checkbox" },
+    nickname: { label: "Nickname", available: true, type: "rich_text" },
 };
 
 async function getOwnedRecord(env: Env, ownerId: string, id: string): Promise<RecordRow | null> {

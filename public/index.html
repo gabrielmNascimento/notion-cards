@@ -339,7 +339,7 @@
                 <option value="all">All countries</option>
             </select>
             <button id="refreshButton" type="button">Refresh</button>
-            <button id="addRecordButton" type="button">Add record</button>
+            <button id="addRecordButton" type="button">Add person</button>
             <button id="flaggedButton" type="button">Flagged</button>
         </section>
 
@@ -976,65 +976,31 @@
         }
 
         function buildRecordField(key, descriptor, record) {
-            if (!descriptor.available && !(key === 'flagged' && record?.flaggedAvailable)) return null;
+            if (!descriptor.available) return null;
 
             const label = document.createElement('label');
             label.htmlFor = `recordField-${key}`;
             label.append(document.createTextNode(descriptor.label));
 
-            let control;
-            const value = ({
-                name: record?.name ?? '',
-                country: record?.country ?? '',
-                profile: record?.profile ?? '',
-                rating1: record?.rating1 ?? '',
-                rating2: record?.rating2 ?? '',
-                rating3: record?.rating3 ?? '',
-                rating4: record?.rating4 ?? '',
-                rating5: record?.rating5 ?? '',
-                notes: record?.notes ?? '',
-                dailyTalkPlan: record?.dailyTalkPlan ?? '',
-                app: record?.app ?? '',
-                inactive: record?.inactive ?? false,
-                flagged: record?.flagged ?? false
-            })[key];
-
-            if (key === 'inactive' || key === 'flagged') {
-                control = document.createElement('input');
-                control.type = 'checkbox';
-                control.checked = value;
-                label.className = 'checkbox-field';
-            } else if (key === 'notes' || key === 'dailyTalkPlan') {
-                control = document.createElement('textarea');
-                control.maxLength = 5000;
-            } else if (key === 'profile' || key === 'app') {
-                control = document.createElement('textarea');
-                control.maxLength = 2000;
-            } else if (key === 'country' && descriptor.type === 'select') {
-                control = document.createElement('select');
-                setFieldOptions(control, descriptor, value);
-            } else {
-                control = document.createElement('input');
-                control.type = ['rating1', 'rating2', 'rating3', 'rating4', 'rating5']
-                    .includes(key) ? 'number' : 'text';
-                if (control.type === 'number') control.step = 'any';
-                if (key === 'name') control.required = true;
-                if (key === 'notes') control.maxLength = 5000;
-                if (key === 'app') control.maxLength = 2000;
-                if (key === 'country') control.maxLength = 2000;
-            }
+            let control = document.createElement('input');
+            control.type = 'text';
+            if (key === 'name') control.required = true;
+            control.maxLength = 500;
 
             control.id = `recordField-${key}`;
             control.name = key;
             if (key === 'name') control.autocomplete = 'name';
-            if (control.type !== 'checkbox') control.value = value;
+            control.value = ({
+                name: record?.name ?? '',
+                nickname: record?.country ?? ''
+            })[key] || '';
             label.appendChild(control);
             return label;
         }
 
         function openRecordDialog(record = null) {
             activeRecordId = record?.id ?? null;
-            recordDialogTitle.textContent = record ? 'Edit record' : 'Add record';
+            recordDialogTitle.textContent = record ? 'Edit person' : 'Add person';
             recordFields.replaceChildren();
             recordFormError.hidden = true;
 
