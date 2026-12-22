@@ -329,15 +329,12 @@
 
         <section id="appContent" hidden>
         <nav class="view-tabs" aria-label="Dashboard sections">
-            <button id="recordsViewButton" type="button" aria-pressed="true">Records</button>
+            <button id="recordsViewButton" type="button" aria-pressed="true">People</button>
             <button id="graphsViewButton" class="btn-secondary" type="button" aria-pressed="false">Charts</button>
         </nav>
         <section id="recordsView">
         <section class="filters" aria-label="Filters">
             <input id="searchInput" type="search" placeholder="Search by name..." aria-label="Search by name">
-            <select id="countryFilter" aria-label="Filter by country">
-                <option value="all">All countries</option>
-            </select>
             <button id="refreshButton" type="button">Refresh</button>
             <button id="addRecordButton" type="button">Add person</button>
             <button id="flaggedButton" type="button">Flagged</button>
@@ -348,12 +345,12 @@
                 <h2>Notifications to identify</h2>
                 <button id="clearNotificationQueueButton" class="queue-remove" type="button">Clear queue</button>
             </div>
-            <p>Could not safely identify a single active record. Choose the right person to mark the notification.</p>
+            <p>Could not safely identify a single active person. Choose the right person to mark the notification.</p>
             <div id="notificationQueueList" class="queue-list"></div>
         </section>
 
-        <p id="message" role="status">Loading records...</p>
-        <section id="cardsContainer" class="grid" aria-label="Records"></section>
+        <p id="message" role="status">Loading people...</p>
+        <section id="cardsContainer" class="grid" aria-label="People"></section>
         </section>
         <section id="graphsView" class="graph-panel" aria-label="Charts" hidden>
             <h2>Records charts</h2>
@@ -394,7 +391,6 @@
         const container = document.getElementById('cardsContainer');
         const message = document.getElementById('message');
         const connectionStatus = document.getElementById('connectionStatus');
-        const countryFilter = document.getElementById('countryFilter');
         const searchInput = document.getElementById('searchInput');
         const refreshButton = document.getElementById('refreshButton');
         const authPanel = document.getElementById('authPanel');
@@ -527,9 +523,7 @@
         function renderCards() {
             container.replaceChildren();
             const search = searchInput.value.trim().toLocaleLowerCase('en-US');
-            const selectedCountry = countryFilter.value;
             const filtered = records
-                .filter(record => selectedCountry === 'all' || record.country === selectedCountry)
                 .filter(record => String(record.name ?? '').toLocaleLowerCase('en-US').includes(search))
                 .sort((a, b) => Number(hasNotification(b)) - Number(hasNotification(a))
                     || calculateScore(b) - calculateScore(a));
@@ -640,17 +634,11 @@
             setMessage(filtered.length
                 ? ''
                 : records.length
-                    ? 'No records match the filters.'
-                    : 'No records found.');
+                    ? 'No people match the filters.'
+                    : 'No people found.');
         }
 
         function updateCountryOptions() {
-            const selected = countryFilter.value;
-            const countries = [...new Set(records.map(record => record.country).filter(Boolean))]
-                .sort((a, b) => a.localeCompare(b, 'en-US'));
-            countryFilter.replaceChildren(new Option('All countries', 'all'));
-            countries.forEach(country => countryFilter.add(new Option(country, country)));
-            countryFilter.value = countries.includes(selected) ? selected : 'all';
         }
 
         function renderNotificationQueue() {
@@ -1179,8 +1167,8 @@
             refreshInProgress = true;
             if (!quiet) {
                 refreshButton.disabled = true;
-                connectionStatus.textContent = 'Loading records...';
-                setMessage('Loading records...');
+                connectionStatus.textContent = 'Loading people...';
+                setMessage('Loading people...');
             }
 
             try {
@@ -1280,7 +1268,6 @@
         }
 
         searchInput.addEventListener('input', renderCards);
-        countryFilter.addEventListener('change', renderCards);
         recordsViewButton.addEventListener('click', () => setActiveView('records'));
         graphsViewButton.addEventListener('click', () => setActiveView('graphs'));
         addGraphFilterButton.addEventListener('click', addGraphFilter);
