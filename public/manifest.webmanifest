@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Notion Cards",
-  "short_name": "Notion Cards",
-  "description": "Private Notion records dashboard",
+  "name": "MineCollect",
+  "short_name": "MineCollect",
+  "description": "Private records dashboard",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

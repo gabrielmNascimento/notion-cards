@@ -1,4 +1,4 @@
-// Notion Cards — multi-user Worker (Cloudflare D1)
+// MineCollect — multi-user Worker (Cloudflare D1)
 //
 // Security model:
 // - Passwords: PBKDF2-HMAC-SHA256, 600k iterations, per-user random salt.

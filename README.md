@@ -1,4 +1,4 @@
-# Notion Cards
+# MineCollect
 
 Installable, phone-friendly dashboard that uses a Notion database as its only
 data store. The app is served by a Cloudflare Worker. A strong passphrase
